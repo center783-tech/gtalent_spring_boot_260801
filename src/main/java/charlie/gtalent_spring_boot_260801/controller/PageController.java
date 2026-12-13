@@ -79,6 +79,11 @@ public class PageController {
         return "liff-profile";
     }
     
+    @GetMapping("/page/ticket-practice")
+    public String ticketPractice() {
+        return "ticket-practice";
+    }
+
     @GetMapping("/page/demo/polling")
     public String pollingPage() {
         return "polling";

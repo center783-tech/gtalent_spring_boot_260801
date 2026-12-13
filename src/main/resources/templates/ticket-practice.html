@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>搶票練習</title>
+<style>
+  :root {
+    --bg: #fff8e7;
+    --card: #ffffff;
+    --ink: #1a1a1a;
+    --muted: #4a4a4a;
+    --line: #b9a77a;
+    --blue: #0b4ea2;
+    --blue-dark: #083a7a;
+    --green: #176b2c;
+    --green-bg: #e3f5e8;
+    --red: #b3261e;
+    --red-bg: #fdeae8;
+    --amber: #8a5a00;
+    --amber-bg: #fff1cc;
+    --disabled: #d9d4c7;
+    --disabled-ink: #6b665a;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 20px; }
+  body {
+    margin: 0;
+    padding: 24px 16px 48px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
+    line-height: 1.6;
+  }
+  main { max-width: 720px; margin: 0 auto; }
+  h1 { font-size: 2rem; margin: 0 0 4px; text-align: center; }
+  .sub { text-align: center; color: var(--muted); font-size: 1.1rem; margin: 0 0 20px; }
+
+  .status {
+    border-radius: 16px;
+    padding: 20px 16px;
+    text-align: center;
+    font-size: 1.5rem;
+    font-weight: 700;
+    border: 3px solid transparent;
+    margin-bottom: 20px;
+  }
+  .status--wait { background: var(--amber-bg); color: var(--amber); border-color: var(--amber); }
+  .status--refresh { background: #e4eefb; color: var(--blue-dark); border-color: var(--blue); }
+  .status--open { background: var(--green-bg); color: var(--green); border-color: var(--green); }
+  .count {
+    display: block;
+    font-size: 6rem;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .status small { display: block; font-size: 1.1rem; font-weight: 400; margin-top: 4px; }
+  .status .key {
+    display: inline-block;
+    padding: 0 .5em;
+    border: 2px solid currentColor;
+    border-radius: 8px;
+    font-weight: 700;
+    background: #fff;
+  }
+
+  .tickets { display: grid; gap: 14px; margin: 0 0 20px; padding: 0; border: 0; }
+  .ticket {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    background: var(--card);
+    border: 3px solid var(--line);
+    border-radius: 16px;
+    padding: 18px 20px;
+    font-size: 1.6rem;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 88px;
+  }
+  .ticket input {
+    width: 48px;
+    height: 48px;
+    flex: none;
+    accent-color: var(--blue);
+    cursor: pointer;
+  }
+  .ticket--checked { border-color: var(--green); background: var(--green-bg); }
+  .ticket--locked { background: var(--disabled); color: var(--disabled-ink); border-color: #bdb7a6; cursor: not-allowed; }
+  .ticket--locked input { cursor: not-allowed; }
+
+  button {
+    font: inherit;
+    font-size: 1.6rem;
+    font-weight: 700;
+    min-height: 80px;
+    width: 100%;
+    border-radius: 16px;
+    border: 3px solid var(--blue-dark);
+    background: var(--blue);
+    color: #fff;
+    cursor: pointer;
+    padding: 12px 20px;
+  }
+  button:hover:not(:disabled) { background: var(--blue-dark); }
+  button:focus-visible, .ticket:focus-within { outline: 5px solid #ffb300; outline-offset: 3px; }
+  button:disabled {
+    background: var(--disabled);
+    color: var(--disabled-ink);
+    border-color: #bdb7a6;
+    cursor: not-allowed;
+  }
+  .btn-submit { background: var(--green); border-color: #0f4a1e; }
+  .btn-submit:hover:not(:disabled) { background: #0f4a1e; }
+
+  .hint {
+    min-height: 2.6rem;
+    margin: 14px 0 0;
+    text-align: center;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--red);
+  }
+
+  .result {
+    border-radius: 20px;
+    padding: 28px 20px;
+    text-align: center;
+    border: 4px solid;
+  }
+  .result--ok { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+  .result--bad { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+  .result h2 { font-size: 2.2rem; margin: 0 0 12px; }
+  .result p { font-size: 1.5rem; margin: 8px 0; font-weight: 700; color: var(--ink); }
+  .result .big { font-size: 2.6rem; letter-spacing: .08em; }
+  .result .time { font-size: 1.15rem; font-weight: 400; color: var(--muted); }
+  .result button { margin-top: 20px; }
+
+  @media (max-width: 480px) {
+    html { font-size: 18px; }
+    .count { font-size: 5rem; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>搶票練習</h1>
+  <p class="sub">練習看清楚、慢慢按，沒有輸贏，可以一直重來</p>
+
+  <section id="game">
+    <div id="status" class="status status--wait" role="status" aria-live="polite"></div>
+
+    <fieldset class="tickets" id="tickets">
+      <legend style="position:absolute;left:-9999px">請勾選 4 張票</legend>
+    </fieldset>
+
+    <button type="button" id="submitBtn" class="btn-submit">送出</button>
+    <p class="hint" id="hint" role="alert"></p>
+  </section>
+
+  <section id="result" hidden></section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var COUNT_SECONDS = 10;
+  var TICKET_COUNT = 4;
+
+  var statusEl = document.getElementById('status');
+  var ticketsEl = document.getElementById('tickets');
+  var submitBtn = document.getElementById('submitBtn');
+  var hintEl = document.getElementById('hint');
+  var gameEl = document.getElementById('game');
+  var resultEl = document.getElementById('result');
+
+  // 流程：countdown（倒數中，全部鎖住）→ refresh（時間到，等使用者按瀏覽器的重新整理）
+  //       → open（重新整理後可以勾選）→ result（結果）
+  // 瀏覽器的重新整理會把頁面重新載入，所以進度存在 window.name（同一個分頁重新整理後還在，file:// 也能用）。
+  var STATE_KEY = 'ticketPractice:';
+  var phase = 'countdown';
+  var timerId = null;
+  var hintTimer = null;
+  var openedAt = 0;
+  var inputs = [];
+  var labels = [];
+
+  function loadState() {
+    try {
+      if (window.name.indexOf(STATE_KEY) === 0) {
+        return JSON.parse(window.name.slice(STATE_KEY.length));
+      }
+    } catch (e) { /* 讀不到就當作第一次 */ }
+    return null;
+  }
+
+  function saveState(state) {
+    window.name = state ? STATE_KEY + JSON.stringify(state) : '';
+  }
+
+  function buildTickets() {
+    ticketsEl.querySelectorAll('label').forEach(function (n) { n.remove(); });
+    inputs = [];
+    labels = [];
+    for (var i = 1; i <= TICKET_COUNT; i++) {
+      var label = document.createElement('label');
+      label.className = 'ticket';
+      var input = document.createElement('input');
+      input.type = 'checkbox';
+      input.value = String(i);
+      input.addEventListener('change', syncChecked);
+      var text = document.createElement('span');
+      text.textContent = '第 ' + i + ' 張票';
+      label.appendChild(input);
+      label.appendChild(text);
+      // 鎖住時 disabled 的 checkbox 不會收到點擊，所以改在整張卡片上提示
+      label.addEventListener('click', onTicketClick);
+      ticketsEl.appendChild(label);
+      inputs.push(input);
+      labels.push(label);
+    }
+  }
+
+  function onTicketClick(e) {
+    if (phase === 'countdown') {
+      e.preventDefault();
+      showHint('還沒開始喔，請先等倒數結束');
+    } else if (phase === 'refresh') {
+      e.preventDefault();
+      showHint('請先按瀏覽器的「重新整理」');
+    }
+  }
+
+  function showHint(msg) {
+    hintEl.textContent = msg;
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(function () { hintEl.textContent = ''; }, 4000);
+  }
+
+  function syncChecked() {
+    inputs.forEach(function (input, idx) {
+      labels[idx].classList.toggle('ticket--checked', input.checked);
+    });
+  }
+
+  function lockTickets(locked) {
+    inputs.forEach(function (input, idx) {
+      input.disabled = locked;
+      labels[idx].classList.toggle('ticket--locked', locked);
+    });
+  }
+
+  function setStatus(kind, html) {
+    statusEl.className = 'status status--' + kind;
+    statusEl.innerHTML = html;
+  }
+
+  function showGame() {
+    clearInterval(timerId);
+    hintEl.textContent = '';
+    resultEl.hidden = true;
+    resultEl.innerHTML = '';
+    gameEl.hidden = false;
+    buildTickets();
+  }
+
+  function startCountdown(deadline) {
+    phase = 'countdown';
+    showGame();
+    lockTickets(true);
+    submitBtn.disabled = true;
+
+    deadline = deadline || Date.now() + COUNT_SECONDS * 1000;
+    saveState({ phase: 'countdown', deadline: deadline });
+
+    function render() {
+      var left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setStatus('wait',
+        '請等一等，現在還不能勾選' +
+        '<span class="count" aria-hidden="true">' + left + '</span>' +
+        '<small>倒數 ' + left + ' 秒</small>');
+      if (left <= 0) {
+        clearInterval(timerId);
+        waitForRefresh();
+      }
+    }
+    render();
+    if (phase === 'countdown') timerId = setInterval(render, 200);
+  }
+
+  function waitForRefresh() {
+    phase = 'refresh';
+    saveState({ phase: 'refresh' });
+    setStatus('refresh',
+      '時間到了！<br>請按瀏覽器的「重新整理」' +
+      '<small>網址列旁邊的圓圈箭頭 ⟳，或按鍵盤上的 <span class="key">F5</span></small>');
+  }
+
+  // 重新整理後載入頁面，或倒數剛好結束後才載入：解鎖，可以勾選
+  function openTickets(savedOpenedAt) {
+    phase = 'open';
+    showGame();
+    lockTickets(false);
+    submitBtn.disabled = false;
+    openedAt = savedOpenedAt || Date.now();
+    saveState({ phase: 'open', openedAt: openedAt });
+    setStatus('open',
+      '現在可以勾選了！' +
+      '<small>請把 4 張票都勾起來，再按「送出」</small>');
+    inputs[0].focus();
+  }
+
+  function submit() {
+    if (phase !== 'open') {
+      showHint('現在還不能送出');
+      return;
+    }
+    phase = 'result';
+    saveState(null); // 結果出來後再重新整理，就從頭開始倒數
+    var seconds = ((Date.now() - openedAt) / 1000).toFixed(1);
+    var checked = [];
+    var missed = [];
+    inputs.forEach(function (input, idx) {
+      (input.checked ? checked : missed).push(idx + 1);
+    });
+
+    gameEl.hidden = true;
+    resultEl.hidden = false;
+    if (missed.length === 0) {
+      resultEl.innerHTML =
+        '<div class="result result--ok">' +
+        '<h2>✔ 太棒了，搶到了！</h2>' +
+        '<p>已勾選</p>' +
+        '<p class="big">' + checked.join('　') + '</p>' +
+        '<p class="time">從開放到送出，用了 ' + seconds + ' 秒</p>' +
+        '<button type="button" id="againBtn">再練習一次</button>' +
+        '</div>';
+    } else {
+      var checkedText = checked.length ? checked.join('、') : '沒有';
+      resultEl.innerHTML =
+        '<div class="result result--bad">' +
+        '<h2>✘ 還差一點點</h2>' +
+        '<p>沒勾選成功：第 <span class="big">' + missed.join('、') + '</span> 張</p>' +
+        '<p>有勾到的：' + checkedText + '</p>' +
+        '<p class="time">從開放到送出，用了 ' + seconds + ' 秒。沒關係，再試一次！</p>' +
+        '<button type="button" id="againBtn">再練習一次</button>' +
+        '</div>';
+    }
+    var again = document.getElementById('againBtn');
+    again.addEventListener('click', function () { startCountdown(); });
+    again.focus();
+  }
+
+  submitBtn.addEventListener('click', submit);
+
+  // 開頁面時依上次進度決定從哪裡接續
+  var saved = loadState();
+  if (!saved) {
+    startCountdown();
+  } else if (saved.phase === 'countdown') {
+    if (Date.now() >= saved.deadline) {
+      openTickets();                 // 倒數已經結束，這次載入就算「重新整理」
+    } else {
+      startCountdown(saved.deadline); // 太早按重新整理：倒數繼續，不重算
+      showHint('還沒到時間，太早重新整理了，倒數繼續');
+    }
+  } else if (saved.phase === 'refresh') {
+    openTickets();                   // 時間到之後按了重新整理 → 解鎖
+  } else if (saved.phase === 'open') {
+    openTickets(saved.openedAt);     // 勾選中又重新整理：維持可勾選
+  } else {
+    startCountdown();
+  }
+})();
+</script>
+</body>
+</html>
