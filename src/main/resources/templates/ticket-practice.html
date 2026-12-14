@@ -75,7 +75,6 @@
     padding: 18px 20px;
     font-size: 1.6rem;
     font-weight: 700;
-    cursor: pointer;
     min-height: 59px;
   }
   .ticket input {
@@ -200,11 +199,11 @@
   }
 
   function buildTickets() {
-    ticketsEl.querySelectorAll('label').forEach(function (n) { n.remove(); });
+    ticketsEl.querySelectorAll('.ticket').forEach(function (n) { n.remove(); });
     inputs = [];
     labels = [];
     for (var i = 1; i <= TICKET_COUNT; i++) {
-      var label = document.createElement('label');
+      var label = document.createElement('div');
       label.className = 'ticket';
       var input = document.createElement('input');
       input.type = 'checkbox';
@@ -294,7 +293,8 @@
     saveState({ phase: 'refresh' });
     setStatus('refresh',
       '時間到了！<br>請按瀏覽器的「重新整理」' +
-      '<small>網址列旁邊的圓圈箭頭 ⟳，或按鍵盤上的 <span class="key">F5</span></small>');
+      '<small>電腦：網址列旁邊的圓圈箭頭 ⟳，或按鍵盤上的 <span class="key">F5</span><br>' +
+      '手機：用手指從畫面最上方往下拉，或按瀏覽器選單裡的「重新整理」</small>');
   }
 
   // 重新整理後載入頁面，或倒數剛好結束後才載入：解鎖，可以勾選
